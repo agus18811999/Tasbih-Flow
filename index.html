@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tasbih Flow | Premium Digital Counter</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cinzel:wght@400;600;700&family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* --- 1. PREMIUM VARIABLES --- */
+        :root {
+            /* Palette: Deep Zen (Teal, Gold, Night) */
+            --bg-color: #0f172a;
+            
+            --gradient-1: #134e4a; /* Deep Teal */
+            --gradient-2: #312e81; /* Indigo */
+            --gradient-3: #78350f; /* Amber/Brown for warmth */
+            
+            --glass-surface: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --glass-highlight: rgba(255, 255, 255, 0.15);
+            
+            --accent-gold: #f59e0b;
+            --accent-cyan: #22d3ee;
+            
+            --text-main: #f0f9ff;
+            --text-muted: #94a3b8;
+            
+            --progress-size: 280px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; outline: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            
+            /* ANIMATED MESH GRADIENT */
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+                radial-gradient(at 50% 100%, hsla(225,39%,30%,1) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, hsla(339,49%,30%,1) 0, transparent 50%),
+                radial-gradient(at 0% 100%, hsla(180, 50%, 20%, 1) 0, transparent 50%);
+            background-size: 150% 150%;
+            animation: meshFlow 20s ease infinite alternate;
+        }
+
+        @keyframes meshFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* --- 2. MAIN CARD (GLASS) --- */
+        .tasbih-card {
+            background: var(--glass-surface);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid var(--glass-border);
+            border-radius: 40px;
+            padding: 40px;
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+            position: relative;
+            box-shadow: 
+                0 25px 50px -12px rgba(0, 0, 0, 0.5),
+                inset 0 0 50px rgba(255, 255, 255, 0.02);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* HEADER */
+        .card-header {
+            margin-bottom: 30px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .dhikr-title {
+            font-family: 'Cinzel', serif;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent-gold);
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+            text-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
+        }
+
+        .dhikr-arabic {
+            font-family: 'Amiri', serif;
+            font-size: 28px;
+            color: white;
+            margin-bottom: 8px;
+        }
+
+        .dhikr-meaning {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        /* SETTINGS BUTTON */
+        .btn-settings {
+            position: absolute;
+            top: -20px; right: -20px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-settings:hover { background: white; color: #000; }
+
+        /* --- 3. CIRCULAR PROGRESS (THE CORE) --- */
+        .counter-wrapper {
+            position: relative;
+            width: var(--progress-size);
+            height: var(--progress-size);
+            margin: 0 auto 30px auto;
+            border-radius: 50%;
+            cursor: pointer;
+            /* Ripple Effect Container */
+            overflow: visible; 
+            transition: transform 0.1s;
+        }
+
+        .counter-wrapper:active {
+            transform: scale(0.97);
+        }
+
+        /* SVG Ring */
+        svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg); /* Start from top */
+        }
+
+        circle {
+            fill: none;
+            stroke-width: 12;
+            stroke-linecap: round;
+        }
+
+        .circle-bg {
+            stroke: rgba(255, 255, 255, 0.05);
+        }
+
+        .circle-progress {
+            stroke: var(--accent-cyan);
+            stroke-dasharray: 816; /* 2 * PI * R (130) approx */
+            stroke-dashoffset: 816; /* Empty by default */
+            transition: stroke-dashoffset 0.3s ease;
+            filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.5));
+        }
+
+        /* Text Inside Circle */
+        .counter-content {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .count-number {
+            font-size: 72px;
+            font-weight: 700;
+            color: white;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .target-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 5px;
+            background: rgba(255,255,255,0.1);
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        /* CLICK RIPPLE ANIMATION */
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,0.4) 0%, transparent 70%);
+            transform: scale(0);
+            animation: ripple-anim 0.6s linear;
+            pointer-events: none;
+        }
+
+        @keyframes ripple-anim {
+            to { transform: scale(4); opacity: 0; }
+        }
+
+        /* --- 4. CONTROLS --- */
+        .control-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+        }
+
+        .btn-control {
+            background: transparent;
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+            padding: 12px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+
+        .btn-control:hover {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border-color: white;
+        }
+
+        .btn-reset { color: #f87171; border-color: rgba(248, 113, 113, 0.3); }
+        .btn-reset:hover { background: rgba(248, 113, 113, 0.2); color: #f87171; }
+
+        /* --- 5. MODAL (SETTINGS/LIST) --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .modal-overlay.active { display: flex; opacity: 1; }
+
+.modal {
+            background: #1e293b;
+            width: 90%;
+            max-width: 400px;
+            border-radius: 24px;
+            padding: 30px;
+            border: 1px solid var(--glass-border);
+            transform: scale(0.9);
+            transition: transform 0.3s;
+            
+            /* TAMBAHAN PENTING: Batasi tinggi modal & Flexbox */
+            max-height: 85vh; /* Maksimal 85% tinggi layar */
+            display: flex;
+            flex-direction: column;
+        }
+        /* Container untuk daftar dzikir agar bisa di-scroll */
+        #dhikrList {
+            max-height: 300px; /* Batasi tinggi area list */
+            overflow-y: auto;  /* Munculkan scroll vertikal */
+            margin-bottom: 20px;
+            padding-right: 5px; /* Ruang untuk scrollbar */
+            
+            /* Style border & background list */
+            background: rgba(0,0,0,0.2);
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        /* Kustomisasi Scrollbar agar estetik */
+        #dhikrList::-webkit-scrollbar {
+            width: 6px;
+        }
+        #dhikrList::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.02);
+            border-radius: 10px;
+        }
+        #dhikrList::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+        }
+        #dhikrList::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-cyan);
+        }
+        .modal-overlay.active .modal { transform: scale(1); }
+
+        .modal h3 { color: var(--accent-gold); font-family: 'Cinzel', serif; margin-bottom: 20px; }
+        
+        .setting-group { margin-bottom: 20px; }
+        .setting-label { display: block; margin-bottom: 10px; color: var(--text-muted); font-size: 12px; letter-spacing: 1px; }
+        
+        .dhikr-list-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .dhikr-list-item:hover { background: rgba(255,255,255,0.05); }
+        .dhikr-list-item.selected { color: var(--accent-cyan); }
+
+        .form-input {
+            width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border);
+            padding: 10px; border-radius: 8px; color: white; text-align: center;
+        }
+
+        /* --- 6. CONFETTI (CSS Only for simplicity, or minimal JS) --- */
+        .confetti-container { position: absolute; top:0; left:0; width:100%; height:100%; pointer-events: none; overflow: hidden; z-index: 50; display: none; }
+        .confetti { position: absolute; width: 10px; height: 10px; background: #ffd700; animation: fall linear forwards; }
+        @keyframes fall { to { transform: translateY(100vh) rotate(720deg); } }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .tasbih-card { height: 100vh; border-radius: 0; border: none; justify-content: center; display: flex; flex-direction: column; }
+            .counter-wrapper { width: 240px; height: 240px; }
+            .count-number { font-size: 64px; }
+        }
+        /* =========================================
+           RESPONSIVE MOBILE DESIGN (HP MODE)
+           ========================================= */
+        @media screen and (max-width: 768px) {
+            
+            /* 1. LAYOUT BODY */
+            body {
+                align-items: flex-start; /* Mulai dari atas agar tidak terpotong jika layar pendek */
+                padding: 0;
+                height: auto; /* Biarkan tinggi mengikuti konten */
+                min-height: 100vh;
+            }
+
+            /* 2. KARTU UTAMA (TASBIH) */
+            .tasbih-card {
+                width: 100%;
+                min-height: 100vh; /* Penuhi tinggi layar */
+                max-width: none; /* Hilangkan batas lebar */
+                border-radius: 0; /* Hilangkan sudut bulat agar full screen */
+                border: none; /* Hilangkan border kaca pinggir */
+                
+                /* Flexbox untuk menengahkan konten secara vertikal di HP */
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                padding: 30px 20px;
+            }
+
+            /* 3. HEADER TEKS */
+            .card-header {
+                margin-bottom: 40px; /* Beri jarak lebih ke lingkaran */
+            }
+
+            .dhikr-arabic {
+                font-size: 32px; /* Perbesar sedikit Arabnya agar jelas */
+                line-height: 1.6;
+            }
+
+            /* 4. LINGKARAN PROGRESS (Dikecilkan sedikit) */
+            .counter-wrapper {
+                width: 240px; /* Turun dari 280px */
+                height: 240px;
+                margin-bottom: 40px;
+            }
+
+            .count-number {
+                font-size: 60px; /* Sesuaikan font angka */
+            }
+
+            /* 5. TOMBOL KONTROL */
+            .control-panel {
+                padding: 0 10px;
+                gap: 15px;
+            }
+
+            .btn-control {
+                padding: 14px 20px; /* Tombol lebih tebal biar enak ditekan */
+                font-size: 14px;
+                flex: 1; /* Tombol berbagi ruang rata */
+                justify-content: center;
+            }
+
+            /* Sembunyikan teks "Tekan Spasi" di HP karena pakai layar sentuh */
+            .control-panel div { 
+                display: none !important; 
+            }
+
+            /* 6. MODAL PENGATURAN (FULL WIDTH DI BAWAH) */
+            .modal {
+                width: 100%;
+                max-width: none;
+                border-radius: 20px 20px 0 0; /* Bulat di atas saja */
+                position: absolute;
+                bottom: 0;
+                top: auto; /* Jangan di tengah, tapi tempel bawah */
+                transform: translateY(100%); /* Animasi slide up */
+                margin: 0;
+            }
+
+            .modal-overlay.active .modal {
+                transform: translateY(0);
+            }
+            
+            /* Pastikan list dzikir di modal tingginya pas di HP */
+            #dhikrList {
+                max-height: 40vh; /* Batasi maksimal 40% tinggi layar HP */
+            }
+        }
+        /* =========================================
+           REVISI TOTAL MOBILE (FIX LINGKARAN & MODAL)
+           ========================================= */
+        @media screen and (max-width: 768px) {
+            
+            body {
+                align-items: flex-start;
+                padding: 0;
+                height: 100vh; /* Kunci tinggi layar */
+                overflow: hidden; /* Cegah scroll body utama */
+            }
+
+            /* 1. KARTU UTAMA */
+            .tasbih-card {
+                width: 100%;
+                height: 100%; /* Penuhi layar */
+                max-width: none;
+                border-radius: 0;
+                border: none;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between; /* Sebar konten atas-bawah */
+                padding: 40px 20px;
+            }
+
+            .btn-settings {
+                top: 20px; right: 20px; /* Posisi tombol setting aman */
+            }
+
+            /* 2. HEADER */
+            .card-header {
+                margin-top: 40px;
+                margin-bottom: 20px;
+            }
+            .dhikr-arabic { font-size: 30px; }
+
+            /* 3. LINGKARAN (AUTO SCALE) */
+            .counter-wrapper {
+                /* Lebar relatif, maksimal 280px agar tidak pecah */
+                width: 70vw; 
+                height: 70vw;
+                max-width: 280px; 
+                max-height: 280px;
+                margin: 0 auto; /* Tengah */
+            }
+
+            .count-number { font-size: 56px; }
+
+            /* 4. CONTROL PANEL */
+            .control-panel {
+                margin-bottom: 20px;
+                gap: 10px;
+            }
+            /* Sembunyikan teks spasi */
+            .control-panel div { display: none !important; } 
+
+            /* 5. MODAL SETTING (BOTTOM SHEET FIX) */
+            .modal-overlay {
+                align-items: flex-end; /* Paksa modal ke bawah */
+            }
+
+            .modal {
+                width: 100%;
+                max-width: none;
+                border-radius: 24px 24px 0 0; /* Bulat atas saja */
+                padding: 25px;
+                margin: 0;
+                
+                /* FIX NYUNGSEP */
+                position: relative; /* Tidak absolute */
+                max-height: 80vh; /* Maksimal 80% layar */
+                display: flex;
+                flex-direction: column;
+                transform: translateY(100%); /* Animasi start dari bawah */
+            }
+
+            /* Agar list dzikir bisa discroll DI DALAM modal */
+            #dhikrList {
+                max-height: none; /* Reset tinggi lama */
+                height: auto;
+                flex: 1; /* Ambil sisa ruang */
+                overflow-y: auto; /* Scroll aktif */
+                min-height: 150px; /* Minimal tinggi list */
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="tasbih-card">
+        <button class="btn-settings" onclick="openModal()"><i class="fa-solid fa-gear"></i></button>
+
+        <div class="card-header">
+            <div class="dhikr-title" id="titleDisplay">Istighfar</div>
+            <div class="dhikr-arabic" id="arabicDisplay">أَسْتَغْفِرُ ٱللَّٰهَ</div>
+            <div class="dhikr-meaning" id="meaningDisplay">Aku memohon ampun kepada Allah</div>
+        </div>
+
+        <div class="counter-wrapper" id="clickArea">
+            <svg viewBox="0 0 280 280">
+                <circle cx="140" cy="140" r="130" class="circle-bg"></circle>
+                <circle cx="140" cy="140" r="130" class="circle-progress" id="progressRing"></circle>
+            </svg>
+            
+            <div class="counter-content">
+                <div class="count-number" id="countDisplay">0</div>
+                <div class="target-label" id="targetLabel">Target: 33</div>
+            </div>
+            
+            </div>
+
+        <div class="control-panel">
+            <button class="btn-control btn-reset" onclick="resetCount()">
+                <i class="fa-solid fa-rotate-left"></i> Reset
+            </button>
+            <div style="font-size:12px; color:var(--text-muted); display:flex; gap:5px; align-items:center;">
+                <i class="fa-regular fa-keyboard"></i> Tekan <b>Spasi</b>
+            </div>
+            <button class="btn-control" onclick="openModal()">
+                <i class="fa-solid fa-list"></i> Pilih
+            </button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <h3>Pengaturan Tasbih</h3>
+            
+            <div class="setting-group">
+                <label class="setting-label">TARGET HITUNGAN</label>
+                <div style="display:flex; gap:10px;">
+                    <button class="btn-control" style="flex:1;" onclick="setTarget(33)">33</button>
+                    <button class="btn-control" style="flex:1;" onclick="setTarget(100)">100</button>
+                    <input type="number" class="form-input" id="customTarget" placeholder="Custom" style="flex:1;" onchange="setTarget(this.value)">
+                </div>
+            </div>
+
+            <div class="setting-group">
+                <label class="setting-label">PILIH DZIKIR</label>
+                <div id="dhikrList">
+                    </div>
+            </div>
+
+            <button class="btn-control" style="width:100%; justify-content:center; background:var(--accent-cyan); color:#000; border:none; font-weight:700;" onclick="closeModal()">Selesai</button>
+        </div>
+    </div>
+
+    <div class="confetti-container" id="confettiBox"></div>
+
+    <script>
+        // --- 1. DATA STATE ---
+       const dhikrData = [
+            // --- 1-6: DATA LAMA ---
+            { id: 1, title: "Istighfar", arabic: "أَسْتَغْفِرُ ٱللَّٰهَ", meaning: "Aku memohon ampun kepada Allah" },
+            { id: 2, title: "Tasbih", arabic: "سُبْحَانَ ٱللَّٰهِ", meaning: "Maha Suci Allah" },
+            { id: 3, title: "Tahmid", arabic: "ٱلْحَمْدُ لِلَّٰهِ", meaning: "Segala puji bagi Allah" },
+            { id: 4, title: "Takbir", arabic: "ٱللَّٰهُ أَكْبَرُ", meaning: "Allah Maha Besar" },
+            { id: 5, title: "Tahlil", arabic: "لَا إِلَٰهَ إِلَّا ٱللَّٰهُ", meaning: "Tiada Tuhan selain Allah" },
+            { id: 6, title: "Sholawat Nabi", arabic: "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ", meaning: "Ya Allah, limpahkan sholawat kepada Nabi Muhammad" },
+
+            // --- TAMBAHAN 40 BARU (ID 7-46) ---
+            { id: 7, title: "Hauqalah", arabic: "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ", meaning: "Tiada daya dan upaya kecuali dengan kekuatan Allah" },
+            { id: 8, title: "Tasbih & Tahmid", arabic: "سُبْحَانَ اللهِ وَبِحَمْدِهِ", meaning: "Maha Suci Allah dan segala puji bagi-Nya" },
+            { id: 9, title: "Tasbih Berat (Adzim)", arabic: "سُبْحَانَ اللهِ الْعَظِيْمِ", meaning: "Maha Suci Allah Yang Maha Agung" },
+            { id: 10, title: "Dua Kalimat Ringan", arabic: "سُبْحَانَ اللهِ وَبِحَمْدِهِ، سُبْحَانَ اللهِ الْعَظِيْمِ", meaning: "Maha Suci Allah dengan memuji-Nya, Maha Suci Allah yang Maha Agung" },
+            { id: 11, title: "Hasbunallah", arabic: "حَسْبُنَا اللهُ وَنِعْمَ الْوَكِيْلُ", meaning: "Cukuplah Allah menjadi Penolong kami dan sebaik-baik Pelindung" },
+            { id: 12, title: "Hasbunallah Lengkap", arabic: "حَسْبُنَا اللهُ وَنِعْمَ الْوَكِيْلُ نِعْمَ الْمَوْلَى وَنِعْمَ النَّصِيْرُ", meaning: "Cukuplah Allah Penolong kami, sebaik-baik Pelindung, dan sebaik-baik Penolong" },
+            { id: 13, title: "Istighfar Nabi Yunus", arabic: "لَا إِلَهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ", meaning: "Tiada Tuhan selain Engkau, Maha Suci Engkau, sesungguhnya aku termasuk orang yang zalim" },
+            { id: 14, title: "Sholawat Jibril", arabic: "صَلَّى اللهُ عَلَى مُحَمَّد", meaning: "Semoga Allah melimpahkan rahmat kepada Nabi Muhammad" },
+            { id: 15, title: "Sholawat Nariyah (Pendek)", arabic: "اللَّهُمَّ صَلِّ صَلاَةً كَامِلَةً وَسَلِّمْ سَلاَمًا تَامًّا عَلىَ سَيِّدِنَا مُحَمَّدٍ", meaning: "Ya Allah, berikanlah sholawat yang sempurna dan salam yang sempurna kepada junjungan kami Muhammad" },
+            { id: 16, title: "Tahlil Raja", arabic: "لَا إِلَهَ إِلَّا اللهُ الْمَلِكُ الْحَقُّ الْمُبِينُ", meaning: "Tiada Tuhan selain Allah, Raja yang Benar dan Nyata" },
+            { id: 17, title: "Subhanallah Walhamdulillah", arabic: "سُبْحَانَ اللهِ وَالْحَمْدُ للهِ وَلَا إِلَهَ إِلَّا اللهُ وَاللهُ أَكْبَرُ", meaning: "Maha Suci Allah, Segala Puji bagi Allah, Tiada Tuhan selain Allah, Allah Maha Besar" },
+            { id: 18, title: "Ya Hayyu Ya Qayyum", arabic: "يَا حَيُّ يَا قَيُّوْمُ بِرَحْمَتِكَ أَسْتَغِيْثُ", meaning: "Wahai Dzat Yang Maha Hidup dan Maha Berdiri Sendiri, dengan rahmat-Mu aku memohon pertolongan" },
+            { id: 19, title: "Sayyidul Istighfar", arabic: "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ خَلَقْتَنِي وَأَنَا عَبْدُكَ", meaning: "Ya Allah, Engkau Tuhanku, tiada Tuhan selain Engkau, Engkau ciptakan aku dan aku hamba-Mu" },
+            { id: 20, title: "Astagfirullah Lil Mukminin", arabic: "أَسْتَغْفِرُ اللهَ لِي وَلِلْمُؤْمِنِينَ وَالْمُؤْمِنَاتِ", meaning: "Aku memohon ampun kepada Allah untukku dan untuk mukmin laki-laki dan perempuan" },
+            { id: 21, title: "Asmaul Husna: Ya Rahman", arabic: "يَا رَحْمَٰنُ", meaning: "Wahai Yang Maha Pengasih" },
+            { id: 22, title: "Asmaul Husna: Ya Rahim", arabic: "يَا رَحِيمُ", meaning: "Wahai Yang Maha Penyayang" },
+            { id: 23, title: "Asmaul Husna: Ya Rozzaq", arabic: "يَا رَزَّاقُ", meaning: "Wahai Yang Maha Pemberi Rezeki" },
+            { id: 24, title: "Asmaul Husna: Ya Fattah", arabic: "يَا فَتَّاحُ", meaning: "Wahai Yang Maha Pembuka (Pintu Rahmat)" },
+            { id: 25, title: "Asmaul Husna: Ya Ghani", arabic: "يَا غَنِيُّ", meaning: "Wahai Yang Maha Kaya" },
+            { id: 26, title: "Asmaul Husna: Ya Mughni", arabic: "يَا مُغْنِي", meaning: "Wahai Yang Maha Memberi Kekayaan" },
+            { id: 27, title: "Asmaul Husna: Ya Latif", arabic: "يَا لَطِيْفُ", meaning: "Wahai Yang Maha Lembut" },
+            { id: 28, title: "Asmaul Husna: Ya Wadud", arabic: "يَا وَدُوْدُ", meaning: "Wahai Yang Maha Mencintai" },
+            { id: 29, title: "Dzikir Pagi: Ridho", arabic: "رَضِيتُ بِاللهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ نَبِيًّا", meaning: "Aku ridho Allah sebagai Tuhanku, Islam sebagai agamaku, dan Muhammad sebagai Nabiku" },
+            { id: 30, title: "Subhanal Malikil Quddus", arabic: "سُبْحَانَ الْمَلِكِ الْقُدُّوسِ", meaning: "Maha Suci Raja Yang Maha Suci" },
+            { id: 31, title: "Subbuhun Quddus", arabic: "سُبُّوحٌ قُدُّوسٌ رَبُّ الْمَلَائِكَةِ وَالرُّوحِ", meaning: "Maha Suci, Maha Qudus, Tuhan para malaikat dan Jibril" },
+            { id: 32, title: "La Ilaha Illallah Wahdahu...", arabic: "لَا إِلَهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ", meaning: "Tiada Tuhan selain Allah, tiada sekutu bagi-Nya, milik-Nya kerajaan dan pujian, Dia Maha Kuasa" },
+            { id: 33, title: "Bismillahi Ladzi...", arabic: "بِسْمِ اللهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ", meaning: "Dengan nama Allah yang tidak memberi mudharat bersama nama-Nya sesuatu pun di bumi dan langit" },
+            { id: 34, title: "Ya Allah Ya Salam", arabic: "يَا اَللّٰهُ يَا سَلَامُ", meaning: "Wahai Allah, Wahai Yang Maha Memberi Keselamatan" },
+            { id: 35, title: "Doa Nabi Musa", arabic: "رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي", meaning: "Ya Tuhanku, lapangkanlah dadaku dan mudahkanlah urusanku" },
+            { id: 36, title: "Doa Rezeki Lancar", arabic: "اللَّهُمَّ اكْفِنِي بِحَلَالِكَ عَنْ حَرَامِكَ", meaning: "Ya Allah, cukupkanlah aku dengan yang halal dan jauhkan dari yang haram" },
+            { id: 37, title: "Allahumma Innaka Afuwwun", arabic: "اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي", meaning: "Ya Allah sesungguhnya Engkau Maha Pemaaf yang menyukai permintaan maaf, maka maafkanlah aku" },
+            { id: 38, title: "Rabbana Atina (Sapu Jagat)", arabic: "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", meaning: "Ya Tuhan kami, berilah kami kebaikan di dunia dan kebaikan di akhirat" },
+            { id: 39, title: "Sholawat Ibrahimiyah", arabic: "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ", meaning: "Ya Allah, berilah sholawat kepada Muhammad dan keluarga Muhammad" },
+            { id: 40, title: "Dzikir Penenang Hati", arabic: "أَلَا بِذِكْرِ اللهِ تَطْمَئِنُّ الْقُلُوبُ", meaning: "Ingatlah, hanya dengan mengingat Allah hati menjadi tenteram" },
+            { id: 41, title: "Ya Dzal Jalali Wal Ikram", arabic: "يَا ذَا الْجَلَالِ وَالْإِكْرَامِ", meaning: "Wahai Dzat yang memiliki Kebesaran dan Kemuliaan" },
+            { id: 42, title: "Alhamdulillah Ala Kulli Hal", arabic: "الْحَمْدُ لِلَّهِ عَلَى كُلِّ حَالٍ", meaning: "Segala puji bagi Allah dalam setiap keadaan" },
+            { id: 43, title: "Astaghfirullah Wa Atubu Ilaih", arabic: "أَسْتَغْفِرُ اللهَ وَأَتُوْبُ إِلَيْهِ", meaning: "Aku memohon ampun kepada Allah dan bertaubat kepada-Nya" },
+            { id: 44, title: "Allahumma Antas Salam", arabic: "اللَّهُمَّ أَنْتَ السَّلاَمُ وَمِنْكَ السَّلاَمُ", meaning: "Ya Allah, Engkau adalah Dzat yang mempunyai kesejahteraan dan dari-Mu kesejahteraan itu" },
+            { id: 45, title: "La Quwwata Illa Billah", arabic: "لَا قُوَّةَ إِلَّا بِاللهِ", meaning: "Tiada kekuatan kecuali dengan pertolongan Allah" },
+            { id: 46, title: "Surah Al-Ikhlas", arabic: "قُلْ هُوَ اللَّهُ أَحَدٌ، اللَّهُ الصَّمَدُ", meaning: "Katakanlah: Dialah Allah, Yang Maha Esa. Allah adalah Tuhan yang bergantung kepada-Nya segala sesuatu" }
+        ];
+        let state = {
+            count: 0,
+            target: 33,
+            currentDhikrId: 1
+        };
+
+        // Load from LocalStorage
+        if(localStorage.getItem('tasbihFlow_state')) {
+            state = JSON.parse(localStorage.getItem('tasbihFlow_state'));
+        }
+
+        // --- 2. DOM ELEMENTS ---
+        const countDisplay = document.getElementById('countDisplay');
+        const targetLabel = document.getElementById('targetLabel');
+        const progressRing = document.getElementById('progressRing');
+        const clickArea = document.getElementById('clickArea');
+        const modal = document.getElementById('settingsModal');
+        const dhikrListContainer = document.getElementById('dhikrList');
+
+        // Circle Calculation
+        const radius = 130;
+        const circumference = 2 * Math.PI * radius; // approx 816
+
+        // --- 3. CORE LOGIC ---
+
+        function updateUI() {
+            // Text Updates
+            countDisplay.innerText = state.count;
+            targetLabel.innerText = `Target: ${state.target}`;
+            
+            // Dhikr Info Updates
+            const currentDhikr = dhikrData.find(d => d.id === state.currentDhikrId);
+            document.getElementById('titleDisplay').innerText = currentDhikr.title;
+            document.getElementById('arabicDisplay').innerText = currentDhikr.arabic;
+            document.getElementById('meaningDisplay').innerText = currentDhikr.meaning;
+
+            // Progress Ring Math
+            // Offset = Circumference - (Progress * Circumference)
+            const progress = Math.min(state.count / state.target, 1);
+            const offset = circumference - (progress * circumference);
+            progressRing.style.strokeDashoffset = offset;
+
+            // Color Change on Complete
+            if (state.count >= state.target) {
+                progressRing.style.stroke = '#f59e0b'; // Gold
+            } else {
+                progressRing.style.stroke = '#22d3ee'; // Cyan
+            }
+
+            saveState();
+        }
+
+        function increment() {
+            state.count++;
+            
+            // Haptic/Visual Feedback
+            if(state.count === state.target) {
+                triggerConfetti();
+                // Optional: Navigator Vibrate if on mobile
+                if(navigator.vibrate) navigator.vibrate(200); 
+            }
+
+            updateUI();
+        }
+
+        function resetCount() {
+            if(confirm('Reset hitungan ke 0?')) {
+                state.count = 0;
+                updateUI();
+            }
+        }
+
+        function setTarget(val) {
+            state.target = parseInt(val);
+            if(state.target < 1) state.target = 33;
+            updateUI();
+        }
+
+        function selectDhikr(id) {
+            state.currentDhikrId = id;
+            state.count = 0; // Reset count on change? Optional.
+            updateUI();
+            renderDhikrList(); // Re-render to update selected state
+        }
+
+        function saveState() {
+            localStorage.setItem('tasbihFlow_state', JSON.stringify(state));
+        }
+
+        // --- 4. ANIMATIONS & EFFECTS ---
+
+        // Ripple Effect on Click
+        function createRipple(e) {
+            const circle = clickArea;
+            const ripple = document.createElement("span");
+            ripple.classList.add("ripple");
+            
+            // Jika klik mouse, gunakan koordinat. Jika spasi, tengah.
+            let x, y;
+            if (e.type === 'click' || e.type === 'mousedown') {
+                const rect = circle.getBoundingClientRect();
+                x = e.clientX - rect.left;
+                y = e.clientY - rect.top;
+            } else {
+                const rect = circle.getBoundingClientRect();
+                x = rect.width / 2;
+                y = rect.height / 2;
+            }
+
+            ripple.style.left = `${x}px`;
+            ripple.style.top = `${y}px`;
+            
+            circle.appendChild(ripple);
+            
+            // Clean up
+            setTimeout(() => {
+                ripple.remove();
+            }, 600);
+        }
+
+        // Confetti Simple Logic
+        function triggerConfetti() {
+            const container = document.getElementById('confettiBox');
+            container.style.display = 'block';
+            container.innerHTML = '';
+            
+            const colors = ['#f59e0b', '#22d3ee', '#ffffff'];
+            
+            for(let i=0; i<50; i++) {
+                const conf = document.createElement('div');
+                conf.classList.add('confetti');
+                conf.style.left = Math.random() * 100 + '%';
+                conf.style.animationDuration = (Math.random() * 2 + 1) + 's';
+                conf.style.background = colors[Math.floor(Math.random() * colors.length)];
+                container.appendChild(conf);
+            }
+
+            setTimeout(() => {
+                container.style.display = 'none';
+            }, 3000);
+        }
+
+        // --- 5. INITIALIZATION & EVENTS ---
+
+        // Render Modal List
+        function renderDhikrList() {
+            dhikrListContainer.innerHTML = '';
+            dhikrData.forEach(d => {
+                const item = document.createElement('div');
+                item.className = `dhikr-list-item ${d.id === state.currentDhikrId ? 'selected' : ''}`;
+                item.innerHTML = `<span>${d.title}</span> <span style="font-family:'Amiri'">${d.arabic}</span>`;
+                item.onclick = () => selectDhikr(d.id);
+                dhikrListContainer.appendChild(item);
+            });
+        }
+
+        // Click Event
+        clickArea.addEventListener('mousedown', (e) => {
+            createRipple(e);
+            increment();
+        });
+
+        // Keyboard Event (Spacebar)
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault(); // Prevent scroll
+                createRipple(e);
+                clickArea.style.transform = "scale(0.97)"; // Visual press
+                setTimeout(() => clickArea.style.transform = "scale(1)", 100);
+                increment();
+            }
+        });
+
+        // Modal Logic
+        window.openModal = () => {
+            modal.classList.add('active');
+            renderDhikrList();
+        };
+        window.closeModal = () => modal.classList.remove('active');
+        modal.addEventListener('click', (e) => { if(e.target === modal) closeModal(); });
+
+        // Init
+        updateUI();
+
+    </script>
+</body>
+</html>
